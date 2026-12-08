@@ -1,0 +1,119 @@
+// Database schema for the activity platform.
+// Every change here needs a migration:  npm run db:migrate -- --name <what_changed>
+// Read the generated SQL in prisma/migrations/ before applying it.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ─────────────────────────────────────────────
+// Users & auth
+// ─────────────────────────────────────────────
+
+enum Role {
+  USER
+  MODERATOR
+  ADMIN
+}
+
+enum AccountStatus {
+  ACTIVE
+  SUSPENDED
+  DEACTIVATED
+}
+
+enum ActivityCategory{
+      SPORTS
+      FOOD
+      TRAVEL 
+      STUDY
+      EVENTS
+      FITNESS
+      OTHERS
+}
+ 
+ enum ActivityMode{
+  ONLINE
+  OFFLINE
+ }
+
+ enum ParticipantStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+model User {
+  id           String @id @default(uuid())
+  name         String
+  email        String @unique
+  passwordHash String
+  role         Role   @default(USER)
+
+  status    AccountStatus @default(ACTIVE)
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+
+  hostedActivities Activity[]
+
+  participations ActivityParticipant[]
+}
+
+model Activity {
+  id              String   @id @default(uuid())
+  title           String
+  description     String?
+  category        ActivityCategory?
+  mode            ActivityMode?
+  capacity        Int      @default(10)
+
+  startsAt        DateTime?
+  durationMinutes Int?
+  location        String?
+  meetingUrl      String?
+
+  hostId    String
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  host User @relation(fields: [hostId], references: [id])
+
+  participants ActivityParticipant[]
+
+  approvalRequired Boolean @default(false)
+
+  @@index([hostId])
+}
+
+model ActivityParticipant {
+  id         String   @id @default(uuid())
+  userId     String
+  activityId String
+  joinedAt   DateTime @default(now())
+
+  user     User     @relation(fields: [userId], references: [id])
+  activity Activity @relation(fields: [activityId], references: [id])
+
+
+  status ParticipantStatus @default(APPROVED)
+  
+  @@unique([userId, activityId])
+  @@index([activityId])
+}
+
+// Next models (added phase by phase — see learningfile.md):
+// Phase 1: Session (refresh tokens, multi-device), AccountStatus on User
+// Phase 2: VerificationToken / OtpCode, emailVerifiedAt, phoneVerifiedAt
+// Phase 3: Profile, Interest, UserInterest, Language, ProfilePhoto
+// Phase 4: Category, Activity
+// Phase 5: ActivityMember, JoinRequest, MembershipEvent
+// Phase 7: Block, Report, ModerationAction, AuditLog
+// Phase 8: Notification, NotificationPreference
+// Phase 9: Conversation, ConversationMember, Message
+// Phase 10: Attendance, ActivityFeedback

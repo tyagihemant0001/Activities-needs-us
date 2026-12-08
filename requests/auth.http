@@ -1,0 +1,44 @@
+### Requests for the VS Code "REST Client" extension (humao.rest-client).
+### Click "Send Request" above each block. Start the API first: npm run dev
+
+@baseUrl = http://localhost:3000
+@email = test1@example.com
+@password = password123
+
+### Health check
+GET {{baseUrl}}/health
+
+### Register
+POST {{baseUrl}}/api/auth/register
+Content-Type: application/json
+
+{
+  "name": "Test User",
+  "email": "{{email}}",
+  "password": "{{password}}"
+}
+
+### Login (saves the token for the next request)
+# @name login
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "{{email}}",
+  "password": "{{password}}"
+}
+
+### Who am I? (uses the token from the login above)
+GET {{baseUrl}}/api/auth/me
+Authorization: Bearer {{login.response.body.data.accessToken}}
+
+### Should fail with 400 VALIDATION_ERROR
+POST {{baseUrl}}/api/auth/register
+Content-Type: application/json
+
+{
+  "email": "not-an-email"
+}
+
+### Should fail with 401 TOKEN_REQUIRED
+GET {{baseUrl}}/api/auth/me
