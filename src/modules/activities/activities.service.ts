@@ -64,7 +64,11 @@ async getallactivities() {
       },
       _count: {
         select: {
-          participants: true
+          participants: {
+            where :{
+              status: "APPROVED"
+            }
+          } 
         }
       }
     },
@@ -121,7 +125,11 @@ async getActivityById(activityId: string) {
       },
       _count: {
         select: {
-          participants: true
+          participants: {
+            where: {
+              status: "APPROVED"
+            }
+          }
         }
       }
     }
