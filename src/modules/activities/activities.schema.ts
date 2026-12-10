@@ -36,6 +36,9 @@ export const createActivitySchema = z.object({
 
   location: z.string().trim().min(3).optional(),
 
+  // Public, approximate area (rule D3). The exact `location` stays private.
+  areaLabel: z.string().trim().min(2).max(100).optional(),
+
   meetingUrl: z.url().optional(),
 
   approvalRequired: z.boolean().default(false),
@@ -60,6 +63,15 @@ if (new Date(data.startsAt).getTime() <= Date.now()) {
     });
   }
 
+  // ...and a public area, so the exact location never has to be shown (rule D3)
+  if (data.mode === "OFFLINE" && !data.areaLabel) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["areaLabel"],
+      message: "Area label (for example, the neighbourhood) is required for offline activities"
+    });
+  }
+
   // Online activities require a meeting URL
   if (data.mode === "ONLINE" && !data.meetingUrl) {
     ctx.addIssue({
@@ -74,9 +86,14 @@ if (new Date(data.startsAt).getTime() <= Date.now()) {
   z.infer<typeof createActivitySchema>;
 
 
+  // Same field rules as create. Send only the fields you want to change.
   export const updateActivitySchema = z.object({
-  title: z.string().trim().min(3).max(100)
-}).strict();
+  title: z.string().trim().min(3).max(100).optional(),
+  areaLabel: z.string().trim().min(2).max(100).optional()
+}).strict().refine(
+  (data) => data.title !== undefined || data.areaLabel !== undefined,
+  { message: "Send at least one field to update" }
+);
 
  export type UpdateActivityInput =
   z.infer<typeof updateActivitySchema>;
@@ -88,4 +105,24 @@ if (new Date(data.startsAt).getTime() <= Date.now()) {
 export type ReviewJoinRequestInput =
   z.infer<typeof reviewJoinRequestSchema>;
 
+
+
+export const getActivityMeetingLinkParamsSchema = z.object({
+  activityId: z.string().uuid()
+}).strict();
+
+// Params for routes that only take :activityId
+export const activityParamsSchema = z.object({
+  activityId: z.uuid()
+}).strict();
+
+export const activityStatusSchema = z.enum(["SCHEDULED", "CANCELLED", "COMPLETED"]);
+
+export type ActivityStatusValue = z.infer<typeof activityStatusSchema>;
+
+// The full enum is accepted here; the service decides which moves are allowed,
+// so "back to SCHEDULED" gets a clear 409 instead of a generic validation error.
+export const updateActivityStatusSchema = z.object({
+  status: activityStatusSchema
+}).strict();
 

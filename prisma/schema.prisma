@@ -48,6 +48,13 @@ enum ActivityCategory{
   REJECTED
 }
 
+// Rule D7: CANCELLED and COMPLETED are final. "Full" is not stored: it comes from the approved count.
+enum ActivityStatus {
+  SCHEDULED
+  CANCELLED
+  COMPLETED
+}
+
 model User {
   id           String @id @default(uuid())
   name         String
@@ -74,7 +81,8 @@ model Activity {
 
   startsAt        DateTime?
   durationMinutes Int?
-  location        String?
+  location        String?  // exact venue: private, host + approved participants only (rule D3)
+  areaLabel       String?  // approximate area, e.g. a neighbourhood: shown publicly (rule D3)
   meetingUrl      String?
 
   hostId    String
@@ -87,6 +95,8 @@ model Activity {
   participants ActivityParticipant[]
 
   approvalRequired Boolean @default(false)
+
+  status ActivityStatus @default(SCHEDULED)
 
   @@index([hostId])
 }

@@ -1,6 +1,6 @@
 
 import type { RequestHandler } from "express";
-import { createActivitySchema, updateActivitySchema , reviewJoinRequestSchema } from "./activities.schema.js";
+import { createActivitySchema, updateActivitySchema , reviewJoinRequestSchema ,getActivityMeetingLinkParamsSchema, activityParamsSchema, updateActivityStatusSchema } from "./activities.schema.js";
 import { activitiesService } from "./activities.service.js";
 import { z } from "zod";
 
@@ -55,14 +55,14 @@ export const updateActivity: RequestHandler = async (req, res) => {
     activityId: z.uuid()
   }).parse(req.params);
 
-  const { title } = updateActivitySchema.parse(req.body);
+  const data = updateActivitySchema.parse(req.body);
 
   const userId = res.locals.userId as string;
 
   const activity = await activitiesService.updateActivity(
     activityId,
     userId,
-    title
+    data
   );
 
   res.status(200).json({
@@ -152,5 +152,53 @@ export const reviewJoinRequest: RequestHandler = async (req, res) => {
   res.status(200).json({
     success: true,
     data: { participant }
+  });
+};
+export const getActivityMeetingLink: RequestHandler = async (req, res) => {
+  const { activityId } = getActivityMeetingLinkParamsSchema.parse(req.params);
+  const userId = res.locals.userId as string;
+
+  const result = await activitiesService.getActivityMeetingLink(
+    activityId,
+    userId
+  );
+
+  // Private data: browsers and proxies must not keep a copy
+  res.set("Cache-Control", "no-store");
+  res.status(200).json({
+    success: true,
+    data: result
+  });
+};
+export const getActivityPrivateDetails: RequestHandler = async (req, res) => {
+  const { activityId } = activityParamsSchema.parse(req.params);
+  const userId = res.locals.userId as string;
+
+  const details = await activitiesService.getActivityPrivateDetails(
+    activityId,
+    userId
+  );
+
+  // Private data: browsers and proxies must not keep a copy
+  res.set("Cache-Control", "no-store");
+  res.status(200).json({
+    success: true,
+    data: details
+  });
+};
+export const updateActivityStatus: RequestHandler = async (req, res) => {
+  const { activityId } = activityParamsSchema.parse(req.params);
+  const { status } = updateActivityStatusSchema.parse(req.body);
+  const userId = res.locals.userId as string;
+
+  const activity = await activitiesService.updateActivityStatus(
+    activityId,
+    userId,
+    status
+  );
+
+  res.status(200).json({
+    success: true,
+    data: { activity }
   });
 };

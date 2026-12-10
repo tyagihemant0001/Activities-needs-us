@@ -1,7 +1,7 @@
 
 import { Router } from "express";
 import { requireAuth } from "../auth/auth.middleware.js";
-import { createActivity, deleteActivity, getActivityById, joinActivity, leaveActivity, updateActivity,getPendingJoinRequests,reviewJoinRequest } from "./activities.controller.js";
+import { createActivity, deleteActivity, getActivityById, joinActivity, leaveActivity, updateActivity,getPendingJoinRequests,reviewJoinRequest, getActivityMeetingLink, getActivityPrivateDetails, updateActivityStatus } from "./activities.controller.js";
 import {getallactivities} from "./activities.controller.js";
 
 
@@ -16,6 +16,9 @@ router.post("/:activityId/join", requireAuth, joinActivity);
 router.delete("/:activityId/leave", requireAuth, leaveActivity);
 router.get("/:activityId/join-requests",requireAuth,getPendingJoinRequests);
 router.patch("/:activityId/join-requests/:participantId",requireAuth,reviewJoinRequest);
-
+router.get( "/:activityId/meeting-link",requireAuth,getActivityMeetingLink
+);
+router.get("/:activityId/private-details", requireAuth, getActivityPrivateDetails);
+router.patch("/:activityId/status", requireAuth, updateActivityStatus);
 
 export default router;
